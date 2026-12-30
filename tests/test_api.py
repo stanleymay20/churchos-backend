@@ -138,3 +138,58 @@ def test_production_refuses_unsafe_settings():
     with pytest.raises(ValidationError):
         Settings(environment="staging", database_url="postgres://h/d", cors_origins="*")
     assert Settings(environment="production", database_url="postgres://h/d").sqlalchemy_url == "postgresql+psycopg2://h/d"
+
+
+@pytest.mark.parametrize("environment", ["staging", "production"])
+def test_unsigned_test_logins_are_refused_outside_development(environment, monkeypatch):
+    ok = dict(environment=environment, database_url="postgresql://x/y", cors_origins="https://a.example", _env_file=None)
+    Settings(**ok)
+    with pytest.raises(ValidationError):
+        Settings(**ok, firebase_auth_emulator_host="127.0.0.1:9099")
+    monkeypatch.setenv("FIREBASE_AUTH_EMULATOR_HOST", "127.0.0.1:9099")
+    with pytest.raises(ValidationError):
+        Settings(**ok)
+
+
+def test_email_is_picked_up_once_verified(client, db, unverified):
+    h = {"Authorization": "Bearer late"}
+    unverified.add("late")
+    client.get(f"{V}/me", headers=h)
+    assert db.query(User).filter_by(firebase_uid="late").one().email is None
+    unverified.discard("late")
+    client.get(f"{V}/me", headers=h)
+    db.expire_all()
+    assert db.query(User).filter_by(firebase_uid="late").one().email == "late@example.org"
+
+
+def test_public_form_cannot_be_hammered(client):
+    codes = [client.post(f"{V}/scroll-license/requests", json={**LICENSE, "email": f"a{i}@example.org"}).status_code for i in range(6)]
+    assert codes == [202] * 5 + [429]
+
+
+def test_unsigned_token_is_rejected_by_the_real_firebase_library(anon, monkeypatch):
+    """No simulation: a configured server, Google's own library and a forged token."""
+    import base64
+    import json
+
+    import firebase_admin
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    from app import auth
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    account = {"type": "service_account", "project_id": "demo", "private_key": key, "private_key_id": "x",
+               "client_email": "x@demo.iam.gserviceaccount.com", "token_uri": "https://oauth2.googleapis.com/token"}
+    fake = Settings(environment="test", firebase_service_account_json=json.dumps(account), _env_file=None)
+    monkeypatch.setattr(auth, "get_settings", lambda: fake)
+
+    def part(data):
+        return base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode()
+
+    claims = {"iss": "https://securetoken.google.com/demo", "aud": "demo", "sub": "root", "iat": 1, "exp": 9999999999}
+    forged = part({"alg": "none", "typ": "JWT"}) + "." + part(claims) + "."
+    try:
+        assert anon.get(f"{V}/me", headers={"Authorization": f"Bearer {forged}"}).status_code == 401
+    finally:
+        firebase_admin.delete_app(firebase_admin.get_app())

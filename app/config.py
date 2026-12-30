@@ -1,5 +1,6 @@
 """Environment-based settings. Optional services stay optional so the API can
 start without them and report what is missing instead of crashing on import."""
+import os
 from functools import lru_cache
 from typing import Literal
 
@@ -22,6 +23,8 @@ class Settings(BaseSettings):
     firebase_service_account_path: str = ""
     firebase_service_account_json: str = ""
     bootstrap_admin_uids: str = ""
+    # Google's own library reads this variable and then accepts UNSIGNED tokens. Local tests only.
+    firebase_auth_emulator_host: str = ""
 
     enable_ai_characters: bool = False
     openai_api_key: str = ""
@@ -37,7 +40,10 @@ class Settings(BaseSettings):
 
     @property
     def firebase_configured(self) -> bool:
-        return bool(self.firebase_service_account_path or self.firebase_service_account_json)
+        return bool(
+            self.firebase_service_account_path or self.firebase_service_account_json
+            or (self.firebase_auth_emulator_host and self.firebase_project_id)
+        )
 
     @property
     def sqlalchemy_url(self) -> str:
@@ -51,6 +57,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _deployed_environments_are_strict(self) -> "Settings":
         if self.environment in {"staging", "production"}:
+            if self.firebase_auth_emulator_host or os.getenv("FIREBASE_AUTH_EMULATOR_HOST"):
+                raise ValueError("FIREBASE_AUTH_EMULATOR_HOST turns off token checks and is refused here")
             if self.sqlalchemy_url.startswith("sqlite"):
                 raise ValueError("DATABASE_URL must be PostgreSQL in staging and production")
             if "*" in self.cors_origin_list:

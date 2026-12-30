@@ -38,6 +38,8 @@ def _firebase_app() -> firebase_admin.App:
         try:
             return firebase_admin.get_app()
         except ValueError:
+            if settings.firebase_auth_emulator_host:
+                return firebase_admin.initialize_app(options={"projectId": settings.firebase_project_id})
             source = (
                 json.loads(settings.firebase_service_account_json)
                 if settings.firebase_service_account_json
@@ -64,9 +66,15 @@ def get_current_user(token: dict = Depends(verify_token), db: Session = Depends(
     if not uid:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid sign-in")
     user = db.query(User).filter(User.firebase_uid == uid).first()
+    # An unverified address must never be able to claim someone else's email.
+    email = token.get("email") if token.get("email_verified") else None
+    if user is not None and email and user.email is None:
+        user.email = email  # verified after the first sign-in
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()  # another account holds it; carry on without an email
     if user is None:
-        # An unverified address must never be able to claim someone else's email.
-        email = token.get("email") if token.get("email_verified") else None
         bootstrap = uid in get_settings().bootstrap_admin_uid_set
         user = User(
             firebase_uid=uid,

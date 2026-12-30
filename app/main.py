@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .database import get_db
+from .limits import limit
 from .routers import access, characters, ministry
 
 logging.basicConfig(level=logging.INFO)
@@ -27,7 +28,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 for module in (ministry, access, characters):
-    app.include_router(module.router, prefix="/api/v1")
+    app.include_router(module.router, prefix="/api/v1", dependencies=[Depends(limit("api", 240, 60, by_account=True))])
 
 
 @app.get("/health/live", tags=["Health"])

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import PERMISSIONS, get_current_user, outranks, require
 from ..database import get_db
+from ..limits import limit
 from ..models import (
     ROLE_LEVEL, AuditLog, PrayerSession, Prophecy, RequestStatus, RoleEnum, ScrollCycle,
     ScrollLicenseRequest, User, utcnow,
@@ -67,7 +68,7 @@ class LicenseIn(BaseModel):
     experience: str = Field(min_length=1, max_length=20)
 
 
-@router.post("/scroll-license/requests", status_code=202)
+@router.post("/scroll-license/requests", status_code=202, dependencies=[Depends(limit("license", 5, 3600))])
 def request_license(body: LicenseIn, db: Session = Depends(get_db)):
     data = body.model_dump()
     data["team_size"] = data.pop("teamSize")
@@ -111,7 +112,7 @@ class ActivateIn(BaseModel):
     token: str = Field(min_length=20, max_length=200)
 
 
-@router.post("/scroll-license/activate")
+@router.post("/scroll-license/activate", dependencies=[Depends(limit("activate", 10, 3600))])
 def activate_license(body: ActivateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """The person signs in first; the token then gives that account Deacon access.
     A higher role always needs a separate, audited decision by an administrator."""

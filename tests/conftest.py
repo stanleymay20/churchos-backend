@@ -2,20 +2,21 @@ import os
 
 os.environ.update(
     ENVIRONMENT="test", DATABASE_URL="sqlite://", BOOTSTRAP_ADMIN_UIDS="root", ENABLE_AI_CHARACTERS="false",
-    FIREBASE_SERVICE_ACCOUNT_PATH="", FIREBASE_SERVICE_ACCOUNT_JSON="", CORS_ORIGINS="https://app.example",
+    FIREBASE_SERVICE_ACCOUNT_PATH="", FIREBASE_SERVICE_ACCOUNT_JSON="", FIREBASE_AUTH_EMULATOR_HOST="", CORS_ORIGINS="https://app.example",
 )
 
 import pytest  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, models  # noqa: E402
+from app import auth, limits, models  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
 
 @pytest.fixture
 def db():
+    limits.reset()
     Base.metadata.create_all(engine)
     session = SessionLocal()
     yield session
@@ -30,7 +31,13 @@ def anon(db):
 
 
 @pytest.fixture
-def client(db):
+def unverified():
+    """Accounts whose email address has not been confirmed yet."""
+    return set()
+
+
+@pytest.fixture
+def client(db, unverified):
     """Firebase itself is SIMULATED here: 'Bearer <uid>' stands for a verified token."""
     from fastapi import Depends
 
@@ -38,7 +45,7 @@ def client(db):
         if creds is None:
             raise HTTPException(401, "Sign in required")
         uid = creds.credentials
-        return {"uid": uid, "email": f"{uid}@example.org", "email_verified": not uid.startswith("unverified"), "name": uid}
+        return {"uid": uid, "email": f"{uid}@example.org", "email_verified": not uid.startswith("unverified") and uid not in unverified, "name": uid}
 
     app.dependency_overrides[auth.verify_token] = fake
     yield TestClient(app)

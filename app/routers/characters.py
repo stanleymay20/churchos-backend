@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from ..auth import require
 from ..config import get_settings
+from ..limits import limit
 from ..models import User
 
 logger = logging.getLogger(__name__)
@@ -54,7 +55,7 @@ class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
 
 
-@router.post("/{character_id}/chat")
+@router.post("/{character_id}/chat", dependencies=[Depends(limit("chat", 20, 3600))])
 def chat(character_id: str, body: ChatIn, user: User = Depends(require("access_bible_characters"))):
     settings = get_settings()
     if character_id not in CHARACTERS:
