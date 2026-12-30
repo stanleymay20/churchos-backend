@@ -1,0 +1,1249 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "ChurchOS API",
+  "description": "Ministry operations and biblical education. Software permissions are not spiritual authority.",
+  "version": "1.1.0"
+ },
+ "paths": {
+  "/api/v1/me": {
+   "get": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/dashboard": {
+   "get": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Dashboard",
+    "operationId": "dashboard_api_v1_dashboard_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/prophecies": {
+   "post": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Create Prophecy",
+    "operationId": "create_prophecy_api_v1_prophecies_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProphecyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/prophecies/{prophecy_id}": {
+   "patch": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Update Prophecy",
+    "operationId": "update_prophecy_api_v1_prophecies__prophecy_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "prophecy_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Prophecy Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProphecyStatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scroll-cycles": {
+   "post": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Create Cycle",
+    "operationId": "create_cycle_api_v1_scroll_cycles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CycleIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/prayer-sessions": {
+   "get": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "List Sessions",
+    "operationId": "list_sessions_api_v1_prayer_sessions_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Create Session",
+    "operationId": "create_session_api_v1_prayer_sessions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SessionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/prayer-sessions/{session_id}/end": {
+   "post": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "End Session",
+    "operationId": "end_session_api_v1_prayer_sessions__session_id__end_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prayer-logs": {
+   "get": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "List Prayers",
+    "operationId": "list_prayers_api_v1_prayer_logs_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Create Prayer",
+    "operationId": "create_prayer_api_v1_prayer_logs_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PrayerIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prayer-logs/{prayer_id}": {
+   "delete": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Delete Prayer",
+    "operationId": "delete_prayer_api_v1_prayer_logs__prayer_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "prayer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Prayer Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/compositions": {
+   "get": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "List Compositions",
+    "operationId": "list_compositions_api_v1_compositions_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Ministry"
+    ],
+    "summary": "Create Composition",
+    "operationId": "create_composition_api_v1_compositions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompositionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/roles": {
+   "get": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "Roles",
+    "operationId": "roles_api_v1_roles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users": {
+   "get": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "Users",
+    "operationId": "users_api_v1_users_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/{user_id}/role": {
+   "put": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "Assign Role",
+    "operationId": "assign_role_api_v1_users__user_id__role_put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RoleIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scroll-license/requests": {
+   "get": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "License Requests",
+    "operationId": "license_requests_api_v1_scroll_license_requests_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "Request License",
+    "operationId": "request_license_api_v1_scroll_license_requests_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LicenseIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scroll-license/requests/{request_id}/approve": {
+   "post": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "Approve License",
+    "operationId": "approve_license_api_v1_scroll_license_requests__request_id__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Request Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scroll-license/activate": {
+   "post": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "Activate License",
+    "description": "The person signs in first; the token then gives that account Deacon access.\nA higher role always needs a separate, audited decision by an administrator.",
+    "operationId": "activate_license_api_v1_scroll_license_activate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActivateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/analytics/overview": {
+   "get": {
+    "tags": [
+     "Access"
+    ],
+    "summary": "Analytics",
+    "description": "Counts of real rows only. The original returned invented verses, viewers and activity.",
+    "operationId": "analytics_api_v1_analytics_overview_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/characters": {
+   "get": {
+    "tags": [
+     "Bible Character Room"
+    ],
+    "summary": "List Characters",
+    "operationId": "list_characters_api_v1_characters_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/characters/{character_id}/chat": {
+   "post": {
+    "tags": [
+     "Bible Character Room"
+    ],
+    "summary": "Chat",
+    "operationId": "chat_api_v1_characters__character_id__chat_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "character_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Character Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/health/live": {
+   "get": {
+    "tags": [
+     "Health"
+    ],
+    "summary": "Live",
+    "operationId": "live_health_live_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/health/ready": {
+   "get": {
+    "tags": [
+     "Health"
+    ],
+    "summary": "Ready",
+    "operationId": "ready_health_ready_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ActivateIn": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 20,
+      "title": "Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "title": "ActivateIn"
+   },
+   "ChatIn": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "message"
+    ],
+    "title": "ChatIn"
+   },
+   "CompositionIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 20000,
+      "title": "Body"
+     },
+     "type": {
+      "type": "string",
+      "pattern": "^(scripture|worship|image)$",
+      "title": "Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "body",
+     "type"
+    ],
+    "title": "CompositionIn"
+   },
+   "CycleIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "start_time": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Start Time"
+     },
+     "end_time": {
+      "type": "string",
+      "format": "date-time",
+      "title": "End Time"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CycleStatusEnum",
+      "default": "scheduled"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "start_time",
+     "end_time"
+    ],
+    "title": "CycleIn"
+   },
+   "CycleStatusEnum": {
+    "type": "string",
+    "enum": [
+     "active",
+     "completed",
+     "scheduled"
+    ],
+    "title": "CycleStatusEnum"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "LicenseIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "role": {
+      "type": "string",
+      "maxLength": 50,
+      "minLength": 1,
+      "title": "Role"
+     },
+     "purpose": {
+      "type": "string",
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Purpose"
+     },
+     "country": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 2,
+      "title": "Country"
+     },
+     "ministry": {
+      "type": "string",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Ministry"
+     },
+     "teamSize": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Teamsize"
+     },
+     "experience": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Experience"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "email",
+     "role",
+     "purpose",
+     "country",
+     "ministry",
+     "teamSize",
+     "experience"
+    ],
+    "title": "LicenseIn"
+   },
+   "PrayerIn": {
+    "properties": {
+     "prayer_text": {
+      "type": "string",
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Prayer Text"
+     },
+     "share_with_prayer_team": {
+      "type": "boolean",
+      "title": "Share With Prayer Team",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "prayer_text"
+    ],
+    "title": "PrayerIn"
+   },
+   "ProphecyIn": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Message"
+     },
+     "assigned_to": {
+      "type": "string",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Assigned To"
+     },
+     "urgency": {
+      "$ref": "#/components/schemas/UrgencyEnum",
+      "default": "medium"
+     }
+    },
+    "type": "object",
+    "required": [
+     "message",
+     "assigned_to"
+    ],
+    "title": "ProphecyIn"
+   },
+   "ProphecyStatusIn": {
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/StatusEnum"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "ProphecyStatusIn"
+   },
+   "RoleEnum": {
+    "type": "string",
+    "enum": [
+     "Member",
+     "Deacon",
+     "Elder",
+     "Apostle",
+     "Nation Seer"
+    ],
+    "title": "RoleEnum",
+    "description": "EXOUSIA software permission levels. These describe what a person may do in\nthe application. They are not a measure of anyone's standing before God."
+   },
+   "RoleIn": {
+    "properties": {
+     "role": {
+      "$ref": "#/components/schemas/RoleEnum"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role"
+    ],
+    "title": "RoleIn"
+   },
+   "SessionIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Description",
+      "default": ""
+     },
+     "start_time": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Start Time"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "SessionIn"
+   },
+   "StatusEnum": {
+    "type": "string",
+    "enum": [
+     "pending",
+     "in-progress",
+     "completed"
+    ],
+    "title": "StatusEnum"
+   },
+   "UrgencyEnum": {
+    "type": "string",
+    "enum": [
+     "low",
+     "medium",
+     "high",
+     "critical"
+    ],
+    "title": "UrgencyEnum"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
+}
