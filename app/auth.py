@@ -1,262 +1,100 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
-import firebase_admin
-from firebase_admin import auth, credentials
-import os
-from typing import Optional, Callable
-from functools import wraps
-from datetime import datetime, timedelta
+"""Firebase sign-in and EXOUSIA permission checks. Everything here fails closed."""
+import json
 import logging
+import threading
+
+import firebase_admin
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from firebase_admin import auth as firebase_auth
+from firebase_admin import credentials
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from .config import get_settings
 from .database import get_db
-from .models import User, RoleEnum
+from .models import ROLE_LEVEL, RoleEnum, User
 
-# Configure logging for authentication events
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+_lock = threading.Lock()
+bearer = HTTPBearer(auto_error=False)
 
-# Initialize Firebase Admin SDK with proper error handling
-def initialize_firebase():
-    """Initialize Firebase Admin SDK with proper configuration"""
+PERMISSIONS: dict[RoleEnum, set[str]] = {RoleEnum.MEMBER: set()}
+PERMISSIONS[RoleEnum.DEACON] = {"view_prophecies", "join_prayer_sessions"}
+PERMISSIONS[RoleEnum.ELDER] = PERMISSIONS[RoleEnum.DEACON] | {
+    "create_prophecies", "manage_prayer_sessions", "access_bible_characters",
+}
+PERMISSIONS[RoleEnum.APOSTLE] = PERMISSIONS[RoleEnum.ELDER] | {
+    "create_scroll_compositions", "manage_users", "view_analytics",
+}
+PERMISSIONS[RoleEnum.NATION_SEER] = PERMISSIONS[RoleEnum.APOSTLE] | {"manage_roles"}
+
+
+def _firebase_app() -> firebase_admin.App:
+    settings = get_settings()
+    if not settings.firebase_configured:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in is not configured on this server")
+    with _lock:
+        try:
+            return firebase_admin.get_app()
+        except ValueError:
+            source = (
+                json.loads(settings.firebase_service_account_json)
+                if settings.firebase_service_account_json
+                else settings.firebase_service_account_path
+            )
+            return firebase_admin.initialize_app(credentials.Certificate(source))
+
+
+def verify_token(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> dict:
+    if creds is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in required", {"WWW-Authenticate": "Bearer"})
+    app = _firebase_app()
     try:
-        # Check if Firebase is already initialized
-        if not firebase_admin._apps:
-            # Try to load service account key from environment
-            service_account_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH")
-            if service_account_path and os.path.exists(service_account_path):
-                cred = credentials.Certificate(service_account_path)
-                firebase_admin.initialize_app(cred)
-                logger.info("Firebase Admin SDK initialized with service account")
-            else:
-                # For development, use default credentials
-                firebase_admin.initialize_app()
-                logger.info("Firebase Admin SDK initialized with default credentials")
-    except Exception as e:
-        logger.error(f"Failed to initialize Firebase Admin SDK: {e}")
-        raise
-
-# Initialize Firebase on module import
-initialize_firebase()
-
-# Security scheme for JWT tokens
-security = HTTPBearer(auto_error=True)
-
-async def verify_firebase_token(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
-    """
-    Verify Firebase JWT token and return decoded user data
-    Handles token expiration, invalid signatures, and malformed tokens
-    """
-    try:
-        token = credentials.credentials
-        
-        # Verify the Firebase ID token
-        decoded_token = auth.verify_id_token(token)
-        
-        # Validate required fields
-        if not decoded_token.get("uid"):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token: missing user ID",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        
-        # Check token expiration
-        exp = decoded_token.get("exp")
-        if exp and datetime.fromtimestamp(exp) < datetime.utcnow():
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token expired",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        
-        logger.info(f"Token verified for user: {decoded_token.get('uid')}")
-        return decoded_token
-        
-    except auth.ExpiredIdTokenError:
-        logger.warning("Expired Firebase token detected")
+        return firebase_auth.verify_id_token(creds.credentials, app=app, check_revoked=True)
+    except Exception as exc:
+        logger.info("Rejected sign-in token: %s", type(exc).__name__)
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token expired",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    except auth.RevokedIdTokenError:
-        logger.warning("Revoked Firebase token detected")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token revoked",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    except auth.InvalidIdTokenError:
-        logger.warning("Invalid Firebase token detected")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    except Exception as e:
-        logger.error(f"Token verification error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication failed",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+            status.HTTP_401_UNAUTHORIZED, "Invalid or expired sign-in", {"WWW-Authenticate": "Bearer"}
+        ) from None
 
-async def get_current_user(
-    token_data: dict = Depends(verify_firebase_token),
-    db: Session = Depends(get_db)
-) -> User:
-    """
-    Get or create current user from database based on Firebase UID
-    Handles user creation for new Firebase users
-    """
-    try:
-        firebase_uid = token_data.get("uid")
-        if not firebase_uid:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token data: missing UID"
-            )
-        
-        # Check if user exists in database
-        user = db.query(User).filter(User.firebase_uid == firebase_uid).first()
-        
-        if not user:
-            # Create new user with default role
-            user = User(
-                firebase_uid=firebase_uid,
-                email=token_data.get("email", ""),
-                name=token_data.get("name", token_data.get("display_name", "Unknown User")),
-                role=RoleEnum.DEACON  # Default role for new users
-            )
-            db.add(user)
+
+def get_current_user(token: dict = Depends(verify_token), db: Session = Depends(get_db)) -> User:
+    uid = token.get("uid")
+    if not uid:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid sign-in")
+    user = db.query(User).filter(User.firebase_uid == uid).first()
+    if user is None:
+        # An unverified address must never be able to claim someone else's email.
+        email = token.get("email") if token.get("email_verified") else None
+        bootstrap = uid in get_settings().bootstrap_admin_uid_set
+        user = User(
+            firebase_uid=uid,
+            email=email,
+            name=token.get("name") or "New member",
+            role=RoleEnum.NATION_SEER if bootstrap else RoleEnum.MEMBER,
+        )
+        db.add(user)
+        try:
             db.commit()
-            db.refresh(user)
-            logger.info(f"Created new user: {user.name} (UID: {firebase_uid})")
-        else:
-            # Update user information if needed
-            if user.email != token_data.get("email", ""):
-                user.email = token_data.get("email", "")
-                db.commit()
-                logger.info(f"Updated user email: {user.name}")
-        
+        except IntegrityError:
+            db.rollback()
+            user = db.query(User).filter(User.firebase_uid == uid).first()
+            if user is None:
+                raise HTTPException(status.HTTP_409_CONFLICT, "That email already belongs to another account") from None
+    if not user.is_active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is disabled")
+    return user
+
+
+def require(permission: str):
+    def check(user: User = Depends(get_current_user)) -> User:
+        if permission not in PERMISSIONS[user.role]:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account does not have access to this")
         return user
-        
-    except Exception as e:
-        logger.error(f"Error getting current user: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to retrieve user data"
-        )
 
-def check_role_permission(user: User, required_role: RoleEnum) -> bool:
-    """
-    Check if user has required role permission using EXOUSIA hierarchy
-    Returns True if user's role level >= required role level
-    """
-    role_hierarchy = {
-        RoleEnum.DEACON: 1,
-        RoleEnum.ELDER: 2,
-        RoleEnum.APOSTLE: 3,
-        RoleEnum.NATION_SEER: 4
-    }
-    
-    user_level = role_hierarchy.get(user.role, 0)
-    required_level = role_hierarchy.get(required_role, 0)
-    
-    has_permission = user_level >= required_level
-    
-    logger.info(f"Role check: {user.name} ({user.role.value}) -> {required_role.value} = {has_permission}")
-    
-    return has_permission
+    return check
 
-def require_role(required_role: RoleEnum):
-    """
-    Async route guard decorator to require specific EXOUSIA role
-    Usage: @app.get("/admin") @require_role(RoleEnum.APOSTLE)
-    """
-    def role_checker(current_user: User = Depends(get_current_user)):
-        if not check_role_permission(current_user, required_role):
-            logger.warning(f"Access denied: {current_user.name} tried to access {required_role.value} endpoint")
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Insufficient permissions. Required role: {required_role.value}. Your role: {current_user.role.value}"
-            )
-        return current_user
-    return role_checker
 
-def require_minimum_role(minimum_role: RoleEnum):
-    """
-    Async route guard for minimum role requirement
-    Allows access if user has minimum role or higher
-    """
-    def role_checker(current_user: User = Depends(get_current_user)):
-        if not check_role_permission(current_user, minimum_role):
-            logger.warning(f"Access denied: {current_user.name} tried to access minimum {minimum_role.value} endpoint")
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Insufficient permissions. Minimum required role: {minimum_role.value}. Your role: {current_user.role.value}"
-            )
-        return current_user
-    return role_checker
-
-async def get_user_permissions(user: User) -> list:
-    """
-    Get user's permissions based on their EXOUSIA role
-    Returns list of permission strings
-    """
-    permissions_map = {
-        RoleEnum.DEACON: [
-            "view_prophecies",
-            "create_basic_prophecies",
-            "join_prayer_sessions"
-        ],
-        RoleEnum.ELDER: [
-            "view_prophecies",
-            "create_prophecies",
-            "manage_prayer_sessions",
-            "access_bible_characters",
-            "view_holy_land"
-        ],
-        RoleEnum.APOSTLE: [
-            "view_prophecies",
-            "create_prophecies",
-            "manage_prayer_sessions",
-            "access_bible_characters",
-            "view_holy_land",
-            "create_scroll_compositions",
-            "manage_users",
-            "start_livestreams"
-        ],
-        RoleEnum.NATION_SEER: [
-            "view_prophecies",
-            "create_prophecies",
-            "manage_prayer_sessions",
-            "access_bible_characters",
-            "view_holy_land",
-            "create_scroll_compositions",
-            "manage_users",
-            "start_livestreams",
-            "manage_roles",
-            "access_all_modules",
-            "prophetic_oversight"
-        ]
-    }
-    
-    return permissions_map.get(user.role, [])
-
-# Convenience functions for common role checks
-def require_deacon():
-    """Require at least Deacon role"""
-    return require_minimum_role(RoleEnum.DEACON)
-
-def require_elder():
-    """Require at least Elder role"""
-    return require_minimum_role(RoleEnum.ELDER)
-
-def require_apostle():
-    """Require at least Apostle role"""
-    return require_minimum_role(RoleEnum.APOSTLE)
-
-def require_nation_seer():
-    """Require Nation Seer role (highest level)"""
-    return require_role(RoleEnum.NATION_SEER) 
+def outranks(actor: User, role: RoleEnum) -> bool:
+    return ROLE_LEVEL[actor.role] > ROLE_LEVEL[role]
